@@ -1,0 +1,135 @@
+version: '3'
+
+services:
+  mysql_auth:
+    image: mysql:latest
+    container_name: mysql_auth
+    environment:
+      MYSQL_DATABASE: "auth_db"
+      MYSQL_ROOT_PASSWORD: "123"
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      - "3310:3306"
+    networks:
+      - network-db
+    restart: always
+
+  auth-service:
+    build: ./auth-services       
+    container_name: auth-service
+    volumes:
+      - ./auth-services:/app     
+    ports:
+      - "1001:1001"
+    networks:
+      - network-db
+    environment:
+      - DB_HOST=mysql_auth
+      - DB_USER=root
+      - DB_PASSWORD=123
+      - DB_NAME=auth_db
+      - PORT=1001
+    depends_on:
+      - mysql_auth
+    restart: always
+
+  phpmyadmin_auth:
+    image: phpmyadmin
+    container_name: phpmyadmin-auth
+    ports:
+      - "1002:80"
+    environment:
+      PMA_HOST: mysql_auth
+    networks:
+      - network-db
+    restart: always
+
+  mysql_master:
+    image: mysql:latest
+    container_name: mysql_master
+    environment:
+      MYSQL_DATABASE: "master_db"
+      MYSQL_ROOT_PASSWORD: "123"
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      - "3311:3306"
+    networks:
+      - network-db
+    restart: always
+
+  master-service:
+    build: ./master-service
+    container_name: master-service
+    volumes:
+      - ./master-service:/var/www/html
+    ports:
+      - "2001:2001"
+    networks:
+      - network-db
+    environment:
+      - DB_HOST=mysql_master
+      - DB_USER=root
+      - DB_PASSWORD=123
+      - DB_NAME=master_db
+    depends_on:
+      - mysql_master
+    restart: always
+
+  phpmyadmin_master:
+    image: phpmyadmin
+    container_name: phpmyadmin-master
+    ports:
+      - "2002:80"
+    environment:
+      PMA_HOST: mysql_master
+    networks:
+      - network-db
+    restart: always
+
+
+  mysql_item:
+    image: mysql:latest
+    container_name: mysql_item
+    environment:
+      MYSQL_DATABASE: "item_db"
+      MYSQL_ROOT_PASSWORD: "123"
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      - "3312:3306"
+    networks:
+      - network-db
+    restart: always
+
+  item-service:
+    build: ./item-service
+    container_name: item-service
+    volumes:
+      - ./item-service:/app
+    ports:
+      - "3001:3001"
+    networks:
+      - network-db
+    environment:
+      - DB_HOST=mysql_item
+      - DB_USER=root
+      - DB_PASSWORD=123
+      - DB_NAME=item_db
+      - PORT=3001
+    depends_on:
+      - mysql_item
+    restart: always
+
+  phpmyadmin_item:
+    image: phpmyadmin
+    container_name: phpmyadmin-item
+    ports:
+      - "3002:80"
+    environment:
+      PMA_HOST: mysql_item
+    networks:
+      - network-db
+    restart: always
+
+networks:
+  network-db:
+    driver: bridge
